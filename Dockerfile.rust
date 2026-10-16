@@ -1,0 +1,28 @@
+# Multi-stage build for the Rust distiller. The first stage compiles
+# with the full Rust toolchain; the second stage ships only the binary.
+
+# --- Stage 1: build ---
+FROM rust:1.79-slim AS build
+
+# Work inside /src.
+WORKDIR /src
+
+# Copy the manifest and source. Doing this explicitly (rather than
+# copying the whole tree) keeps the cache layer small.
+COPY rust/distiller/Cargo.toml ./Cargo.toml
+COPY rust/distiller/src ./src
+
+# Compile in release mode. No debug symbols, optimized.
+RUN cargo build --release
+
+# --- Stage 2: runtime ---
+FROM debian:bookworm-slim
+
+# Copy only the compiled binary.
+COPY --from=build /src/target/release/distiller-server /usr/local/bin/distiller-server
+
+# The server listens on 7080.
+EXPOSE 7080
+
+# Run the binary as the container's main process.
+CMD ["distiller-server"]
