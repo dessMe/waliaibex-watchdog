@@ -1,0 +1,44 @@
+# Compose setup. The agent runs as a service. Optional sidecars
+# (distiller, fetcher) are commented out until you build them.
+
+services:
+  agent:
+    build: .
+    env_file: .env
+    environment:
+      # Override the sidecar URLs to point at container hostnames when
+      # the sidecars are enabled. For a pure-Python run, remove these.
+      DISTILLER_URL: http://distiller:7080
+      FETCHER_URL: http://fetcher:7090
+    volumes:
+      # Persist runtime state outside the container so restarts do not
+      # lose memory, logs, checkpoints, or reports.
+      - ./logs:/app/logs
+      - ./checkpoints:/app/checkpoints
+      - ./reports:/app/reports
+      - ./workspace:/app/workspace
+      - ./agent_memory.db:/app/agent_memory.db
+      - ./scope.json:/app/scope.json:ro
+    restart: unless-stopped
+    # Command is overridden at run time with the specific goal.
+    # Example:
+    #   docker compose run --rm agent \
+    #     python -m scripts.run "GET http://localhost:9090/status"
+
+  # --- Optional sidecars, uncomment after building them ---
+  #
+  # distiller:
+  #   build:
+  #     context: ./rust/distiller
+  #     dockerfile: ../../Dockerfile.rust
+  #   ports:
+  #     - "7080:7080"
+  #   restart: unless-stopped
+  #
+  # fetcher:
+  #   build:
+  #     context: ./go/fetcher
+  #     dockerfile: ../../Dockerfile.go
+  #   ports:
+  #     - "7090:7090"
+  #   restart: unless-stopped
