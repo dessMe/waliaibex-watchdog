@@ -1,0 +1,46 @@
+# Cargo manifest for the distiller sidecar. Defines dependencies and
+# build targets. Two targets: a library (for potential PyO3 use) and a
+# binary (the HTTP server).
+
+[package]
+name = "distiller"
+version = "0.1.0"
+edition = "2021"
+
+# Produce two crate types:
+#   - cdylib: a dynamic library, needed if we later build a Python
+#     extension via PyO3.
+#   - rlib:   a Rust library, used by the binary target in this crate.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# The HTTP server binary.
+[[bin]]
+name = "distiller-server"
+path = "src/main.rs"
+
+[dependencies]
+# Async web framework. 0.7 is the current stable line.
+axum = "0.7"
+
+# Async runtime. "full" pulls in everything we need for a TCP listener,
+# timers, and the tokio::net::TcpListener we use to bind the server.
+tokio = { version = "1", features = ["full"] }
+
+# Serialization: derive macros for request/response structs, and the
+# JSON runtime for reading and writing bodies.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# HTML parsing. scraper wraps html5ever and gives us a DOM-like API
+# with a text() iterator.
+scraper = "0.19"
+
+# Optional PyO3 bindings. Compiled only when the "python" feature is on.
+pyo3 = { version = "0.22", features = ["extension-module"], optional = true }
+
+[features]
+# No features enabled by default. The HTTP server does not need PyO3.
+default = []
+# Enable with: cargo build --features python
+python = ["pyo3"]
