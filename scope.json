@@ -1,0 +1,7 @@
+{
+  "in_scope": ["yourdomain.com"],
+  "out_of_scope": ["admin.yourdomain.com", "internal.yourdomain.com"],
+  "allowed_methods": ["GET", "HEAD", "OPTIONS"],
+  "max_rps": 3.0,
+  "allow_subdomains": true
+}
